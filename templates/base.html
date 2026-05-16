@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>MED ACCESS | Control System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --bg-dark: #0b141e;
+            --sidebar-color: #111b27;
+            --neon-blue: #00d1ff;
+            --text-muted: #8a99af;
+            --card-bg: #151f2c;
+        }
+
+        body { background-color: var(--bg-dark); color: white; font-family: 'Inter', sans-serif; overflow-x: hidden; }
+
+        /* Боковое меню */
+        .sidebar { width: 260px; height: 100vh; background: var(--sidebar-color); position: fixed; border-right: 1px solid #1f2d3d; z-index: 100; }
+        .logo-box { padding: 30px 20px; border-bottom: 1px solid #1f2d3d; }
+        .nav-link { color: var(--text-muted); padding: 15px 25px; transition: 0.3s; font-size: 0.9rem; border-left: 4px solid transparent; }
+        .nav-link:hover, .nav-link.active { background: #1a2634; color: var(--neon-blue); border-left-color: var(--neon-blue); }
+        .nav-link i { margin-right: 15px; font-size: 1.1rem; }
+
+        /* Контент */
+        .main-wrapper { margin-left: 260px; min-height: 100vh; display: flex; flex-direction: column; }
+        .top-bar { padding: 15px 40px; background: rgba(11, 20, 30, 0.8); backdrop-filter: blur(10px); border-bottom: 1px solid #1f2d3d; }
+        .content-area { padding: 30px 40px; flex-grow: 1; }
+
+        /* Карточки и элементы */
+        .card-custom { background: var(--card-bg); border: 1px solid #1f2d3d; border-radius: 4px; padding: 20px; margin-bottom: 20px; }
+        .text-neon { color: var(--neon-blue); text-transform: uppercase; letter-spacing: 1px; font-size: 0.85rem; }
+
+        .footer-text { font-size: 0.75rem; color: var(--text-muted); text-align: center; padding: 20px; }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="logo-box text-center">
+            <img src="https://img.icons8.com/ios-filled/50/00d1ff/shield.png" class="mb-2" width="30">
+            <h5 class="fw-bold mb-0">MED ACCESS</h5>
+            <small class="text-muted" style="font-size: 0.6rem; letter-spacing: 2px;">CONTROL SYSTEM</small>
+        </div>
+        <nav class="nav flex-column mt-3">
+            <a href="{% url 'verify' %}" class="nav-link active"><i class="bi bi-house-door"></i> 1. ГЛАВНАЯ</a>
+            <a href="{% url 'video_page' %}" class="nav-link"><i class="bi bi-camera-video"></i> 2. КАМЕРА</a>
+            <a href="{% url 'logs' %}" class="nav-link"><i class="bi bi-journal-text"></i> 3. ЖУРНАЛ</a>
+            <a href="{% url 'employees' %}" class="nav-link"><i class="bi bi-people"></i> 4. СОТРУДНИКИ</a>
+            <a href="{% url 'analytics' %}" class="nav-link"><i class="bi bi-bar-chart"></i> 5. АНАЛИТИКА</a>
+            <a href="{% url 'settings' %}" class="nav-link"><i class="bi bi-gear"></i> 6. НАСТРОЙКИ</a>
+        </nav>
+        <div class="position-absolute bottom-0 w-100 p-3">
+            <a href="{% url 'employee_verify' %}" class="nav-link text-danger"><i class="bi bi-box-arrow-left"></i> Выход</a>
+        </div>
+    </aside>
+
+    <div class="main-wrapper">
+        <header class="top-bar d-flex justify-content-between align-items-center">
+            <span class="text-white opacity-75 small">СИСТЕМА АВТОМАТИЧЕСКОГО КОНТРОЛЯ ДОПУСКА МЕДИЦИНСКОГО ПЕРСОНАЛА</span>
+            <div class="small">{{ now|date:"d M Y, H:i" }}</div>
+        </header>
+
+        <main class="content-area">
+            {% block content %}{% endblock %}
+        </main>
+
+        <footer class="footer-text">
+            © 2024 Med Access Control System. Все права защищены.
+        </footer>
+    </div>
+
+</body>
+</html>

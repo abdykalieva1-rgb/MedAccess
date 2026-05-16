@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block content %}
+
+<style>
+    /* Повышаем контрастность карточки формы */
+    .verify-card {
+        background: #0d1620;
+        border: 2px solid #1a2633;
+        border-radius: 10px;
+        box-shadow: 0 0 20px rgba(0, 209, 255, 0.05);
+    }
+
+    /* Названия полей (лейблы) — делаем их ярче и чётче */
+    .verify-label {
+        color: #00d1ff !important; /* Яркий неоновый голубой */
+        font-weight: 600;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-bottom: 5px;
+        display: block;
+    }
+
+    /* Сами поля ввода — белый текст на контрастном фоне */
+    .verify-input {
+        background-color: #070d14 !important; /* Очень тёмный фон, почти чёрный */
+        color: #ffffff !important; /* Белоснежный текст внутри поля (будет чётко виден) */
+        border: 1px solid #2c3e50 !important; /* Чёткая граница */
+        border-radius: 4px;
+        padding: 10px;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+    }
+
+    /* Эффект при клике на поле ввода */
+    .verify-input:focus {
+        background-color: #0a121c !important;
+        border-color: #00d1ff !important; /* Подсветка границы при вводе */
+        box-shadow: 0 0 8px rgba(0, 209, 255, 0.3) !important;
+        color: #ffffff !important;
+    }
+
+    /* Цвет подсказок (placeholder) */
+    .verify-input::placeholder {
+        color: #4a5a6a !important; /* Заметный серый цвет для подсказок */
+    }
+
+    /* Кнопка — делаем её залитой и яркой для лучшей видимости */
+    .verify-btn {
+        background: linear-gradient(135deg, #0056b3, #00d1ff);
+        color: #ffffff !important;
+        font-weight: bold;
+        letter-spacing: 1.5px;
+        border: none;
+        padding: 12px;
+        border-radius: 6px;
+        transition: all 0.3s ease;
+    }
+
+    .verify-btn:hover {
+        box-shadow: 0 0 15px rgba(0, 209, 255, 0.5);
+        transform: translateY(-1px);
+    }
+</style>
+
+<div class="container py-5">
+    {% if verification_done %}
+        <div class="row justify-content-center mb-5">
+            <div class="col-md-6">
+                <div class="card-custom text-center p-4 border {% if is_allowed %}border-success{% else %}border-danger{% endif %}" style="background: #0d1620; border-width: 2px;">
+                    <h5 class="text-muted small text-uppercase" style="letter-spacing: 2px;">Результат проверки</h5>
+                    <h3 class="fw-bold my-3 text-white">{{ fio }}</h3>
+
+                   {% if is_allowed %}
+                        <h1 class="text-success fw-bold text-uppercase" style="text-shadow: 0 0 10px rgba(25, 135, 84, 0.4);">Допуск разрешен</h1>
+                    {% else %}
+                        <h1 class="text-danger fw-bold text-uppercase" style="text-shadow: 0 0 10px rgba(220, 53, 69, 0.4);">Допуск запрещен</h1>
+
+                        {% if error_message %}
+                            <div class="alert alert-danger mt-3 text-center fw-bold small" style="background: rgba(220, 53, 69, 0.1); border-color: #dc3545; color: #ea868f;">
+                                {{ error_message }}
+                            </div>
+                        {% endif %}
+
+                        <div class="mt-3 text-start d-inline-block">
+                            {% if temp > 37.2 %}
+                                <div class="text-warning fw-bold">• Повышенная температура: {{ temp }} °C</div>
+                            {% endif %}
+
+                            {% if not cap %}
+                                <div class="text-danger">• Отсутствует медицинский чепчик</div>
+                            {% endif %}
+
+                            {% if not gown %}
+                                <div class="text-danger">• Отсутствует медицинский халат</div>
+                            {% endif %}
+
+                            {% if not gloves %}
+                                <div class="text-danger">• Отсутствуют защитные перчатки</div>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="verify-card p-5">
+                <h4 class="text-center text-white fw-bold mb-4" style="letter-spacing: 1px;">ИДЕНТИФИКАЦИЯ ПЕРСОНАЛА</h4>
+
+                {% if error_message and not verification_done %}
+                    <div class="alert alert-danger text-center fw-bold smallmb-4" style="background: rgba(220, 53, 69, 0.1); border-color: #dc3545; color: #ea868f;">
+                        {{ error_message }}
+                    </div>
+                {% endif %}
+
+                <form method="POST" action="{% url 'employee_verify' %}">
+                    {% csrf_token %}
+
+                    <div class="mb-4">
+                        <label class="verify-label">ФИО сотрудника</label>
+                        <input type="text" name="fio" class="form-control verify-input" placeholder="Введите полное имя" value="{{ fio|default:'' }}" required>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="verify-label">Табельный номер</label>
+                        <input type="text" name="tab_num" class="form-control verify-input" placeholder="Например: 0412" value="{{ tab_num|default:'' }}" required>
+                    </div>
+
+                    <div class="mb-5">
+                        <label class="verify-label">Текущая температура (°C)</label>
+                        <input type="number" step="0.1" name="temperature" class="form-control verify-input" placeholder="36.6" value="{{ temp|default:'' }}" required>
+                    </div>
+
+                    <button type="submit" class="btn verify-btn w-100 text-uppercase">
+                        Проверить допуск
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

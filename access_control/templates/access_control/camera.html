@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<style>
+    .scanner-view { position: relative; background: #000; border: 2px solid #1a2633; border-radius: 8px; overflow: hidden; height: 500px; }
+    .scan-line { position: absolute; width: 100%; height: 3px; background: rgba(0, 209, 255, 0.7); box-shadow: 0 0 20px #00d1ff; top: 0; animation: scanAnim 3s linear infinite; z-index: 5; }
+    @keyframes scanAnim { 0% { top: 0; } 100% { top: 100%; } }
+    .status-card { background: #0d1620; border: 1px solid #1a2633; border-radius: 8px; transition: all 0.5s ease; }
+    .badge-custom { width: 110px; font-weight: bold; text-transform: uppercase; text-align: center; display: inline-block; }
+</style>
+
+<audio id="sound-success" src="{% static 'audio/success.mp3' %}" preload="auto"></audio>
+<audio id="sound-error" src="{% static 'audio/error.mp3' %}" preload="auto"></audio>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card-custom p-0 overflow-hidden">
+            <div class="p-3 border-bottom border-secondary bg-dark bg-opacity-25">
+                <h6 class="text-neon mb-0"><i class="bi bi-camera-video"></i> 2. КАМЕРА (СКАНИРОВАНИЕ)</h6>
+            </div>
+            <div class="scanner-view">
+                <div class="scan-line"></div>
+                <img src="{% url 'video_feed' %}" class="w-100 h-100" style="object-fit: cover;">
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div id="result-box" class="card-custom status-card h-100 p-4 d-flex flex-column justify-content-between text-center">
+            <div>
+                <small class="text-muted text-uppercase" style="letter-spacing: 2px;">Система контроля СИЗ</small>
+                <h3 id="status-text" class="fw-bold mt-3 text-white">АНАЛИЗ...</h3>
+                <hr class="border-secondary my-4">
+            </div>
+            <div class="text-start">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="small text-muted">Медицинский чепчик</span>
+                    <span id="ind-cap" class="badge badge-custom bg-secondary">ОЖИДАНИЕ</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="small text-muted">Медицинский халат</span>
+                    <span id="ind-gown" class="badge badge-custom bg-secondary">ОЖИДАНИЕ</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="small text-muted">Защитные перчатки</span>
+                    <span id="ind-gloves" class="badge badge-custom bg-secondary">ОЖИДАНИЕ</span>
+                </div>
+            </div>
+            <div class="mt-4 pt-4 border-top border-secondary">
+                <p class="small text-muted mb-1">ТЕМПЕРАТУРА</p>
+                <h1 id="temp-val" class="display-4 fw-bold text-white">{{ request.session.employee_temp|default:"--.-" }} °C</h1>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let playSoundDone = false;
+
+    // Функция обновления индикаторов (СИЗ обнаружен или нет)
+    function updateIndicator(id, found) {
+        const el = document.getElementById(id);
+        if (!el) return;
+
+        if (found) {
+            el.innerText = "ОК";
+            el.className = "badge badge-custom bg-success";
+        } else {
+            el.innerText = "НЕТ";
+            el.className = "badge badge-custom bg-danger";
+        }
+    }
+
+    async function updateScanner() {
+        try {
+            // 1. Опрашиваем наш новый эндпоинт статуса
+            const response = await fetch('{% url "check_scan_status" %}');
+            const data = await response.json();
+
+            const statusLabel = document.getElementById('status-text');
+            const box = document.getElementById('result-box');
+
+            // 2. Если бэкенд зафиксировал окончание проверки (прошло 5 сек или всё надето сразу)
+            if (data.verified) {
+                if (data.allowed) {
+                    statusLabel.innerText = "ДОПУСК РАЗРЕШЕН";
+                    statusLabel.className = "fw-bold mt-3 text-success";
+                    box.style.borderColor = "#198754";
+                    box.style.boxShadow = "0 0 20px rgba(25, 135, 84, 0.2)";
+
+                    if (!playSoundDone) {
+                        document.getElementById('sound-success').play().catch(e => {});
+                        playSoundDone = true;
+                    }
+                } else {
+                    statusLabel.innerText = "ДОПУСК ЗАПРЕЩЕН";
+                    statusLabel.className = "fw-bold mt-3 text-danger";
+                    box.style.borderColor = "#dc3545";
+                    box.style.boxShadow = "0 0 20px rgba(220, 53, 69, 0.2)";
+
+                    if (!playSoundDone) {
+                        document.getElementById('sound-error').play().catch(e => {});
+                        playSoundDone = true;
+                    }
+                }
+
+                // Делаем небольшую паузу в 1.5 секунды, чтобы пользователь услышал звук и увидел финальный статус,
+                // а затем автоматически отправляем его на главный экран результатов!
+                setTimeout(() => {
+                    window.location.href = "{% url 'employee_verify' %}";
+                }, 1500);
+
+                return; // Выходим из функции, так как работа завершена
+            }
+
+            // 3. Если сканирование еще идет, можем временно сымитировать опрос статусов элементов
+            // (Когда прикрутишь полноценный эндпоинт от YOLO, эти данные будут браться из него динамически)
+            // Пока оставляем визуальное обновление для демонстрации:
+            updateIndicator('ind-cap', true);   // Пример: чепчик найден
+            updateIndicator('ind-gown', true);  // Пример: халат найден
+            updateIndicator('ind-gloves', false); // Пример: перчатки не найдены (поэтому будет отказ через 5 сек)
+
+        } catch (e) {
+            console.error("Ошибка при опросе статуса сканирования СИЗ:", e);
+        }
+    }
+
+    // Опрашиваем бэкенд каждые 700 миллисекунд (чуть быстрее, чем раз в секунду, для мгновенной реакции)
+    setInterval(updateScanner, 700);
+</script>
+{% endblock %}
